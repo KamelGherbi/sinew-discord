@@ -171,13 +171,14 @@ fn plan_implementation_reminder_uses_ready_plan_artifact() {
         &sample_plan_ready(),
         &[],
         Some(PlanControlInput::ImplementPlan),
+        None,
     )
     .unwrap()
     .unwrap();
 
     assert!(reminder.contains("Plan path: .sinew/plans/test.md"));
     assert!(reminder.contains("Plan title: Test plan"));
-    assert!(reminder.contains("current turn"));
+    assert!(reminder.contains("If this turn runs"));
     assert!(reminder.contains("Use the ToDoList tool"));
 }
 
@@ -192,11 +193,53 @@ fn plan_implementation_reminder_uses_attached_plan_after_context_clear() {
         &PlanWorkflowState::Idle,
         &attachments,
         Some(PlanControlInput::ImplementPlan),
+        None,
     )
     .unwrap()
     .unwrap();
 
     assert!(reminder.contains("Plan path: .sinew/plans/fresh.md"));
+}
+
+#[test]
+fn plan_implementation_reminder_includes_target_directory() {
+    let options = PlanImplementationOptionsInput {
+        implementation_path: Some("apps/web".into()),
+    };
+    let reminder = plan_implementation_turn_reminder(
+        Path::new("/workspace"),
+        &sample_plan_ready(),
+        &[],
+        Some(PlanControlInput::ImplementPlan),
+        Some(&options),
+    )
+    .unwrap()
+    .unwrap();
+
+    assert!(reminder.contains("Implementation target directory: apps/web"));
+    assert!(reminder.contains("Scope all file creation"));
+}
+
+#[test]
+fn plan_implementation_target_path_displays_workspace_root() {
+    let options = PlanImplementationOptionsInput {
+        implementation_path: Some(".".into()),
+    };
+
+    assert_eq!(
+        plan_implementation_target_path(Path::new("/workspace"), Some(&options)).unwrap(),
+        Some(".".into())
+    );
+}
+
+#[test]
+fn plan_implementation_target_path_rejects_parent_segments() {
+    let options = PlanImplementationOptionsInput {
+        implementation_path: Some("../outside".into()),
+    };
+
+    let err = plan_implementation_target_path(Path::new("/workspace"), Some(&options)).unwrap_err();
+    assert!(err.contains("cannot contain `..`"));
 }
 
 #[test]
@@ -206,6 +249,7 @@ fn plan_implementation_reminder_is_scoped_to_implement_control() {
         &sample_plan_ready(),
         &[],
         Some(PlanControlInput::UpdatePlan),
+        None,
     )
     .unwrap();
 

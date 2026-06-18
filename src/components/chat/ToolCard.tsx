@@ -8,7 +8,7 @@ import {
 } from "react";
 import { Icon } from "@iconify/react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import type { FileChange, TodoStatus, ToolResultImage } from "../../types";
+import type { FileChange, TodoListState, TodoStatus, ToolResultImage } from "../../types";
 import { canonicalToolName } from "../../lib/tools";
 import { FileChangeBlock } from "./FileChangeBlock";
 
@@ -339,6 +339,37 @@ function parseTodoOutput(output?: string):
   return { state, tasks };
 }
 
+function parseTodoFromMeta(meta?: Record<string, unknown> | null):
+  | { state: "active" | "closed"; tasks: ParsedTodoTask[] }
+  | null {
+  const raw = meta?.todo_list;
+  if (!raw || typeof raw !== "object") return null;
+  const record = raw as Partial<TodoListState> & Record<string, unknown>;
+  const rawTasks = Array.isArray(record.tasks) ? record.tasks : [];
+  const tasks = rawTasks
+    .map((rawTask): ParsedTodoTask | null => {
+      if (!rawTask || typeof rawTask !== "object") return null;
+      const task = rawTask as Record<string, unknown>;
+      const id =
+        typeof task.id === "number" || typeof task.id === "string"
+          ? String(task.id)
+          : "";
+      const text = typeof task.text === "string" ? task.text.trim() : "";
+      const status = typeof task.status === "string" ? task.status : "";
+      if (!id || !text || !isTodoStatus(status)) return null;
+      return { id, text, status };
+    })
+    .filter((task): task is ParsedTodoTask => task !== null);
+  return {
+    state: record.active === false ? "closed" : "active",
+    tasks,
+  };
+}
+
+function isTodoStatus(value: string): value is TodoStatus {
+  return value === "pending" || value === "in_progress" || value === "done";
+}
+
 function parseCleanContextOutput(output?: string): number | null {
   if (!output) return null;
   const cleaned = output.match(/^cleaned:\s*(\d+)$/m)?.[1];
@@ -355,13 +386,14 @@ function TodoListCard({
   summary,
   argsPretty,
   output,
+  meta,
   isError,
 }: Pick<
   ToolCardProps,
-  "status" | "summary" | "argsPretty" | "output" | "isError"
+  "status" | "summary" | "argsPretty" | "output" | "meta" | "isError"
 >) {
   const [open, setOpen] = useState(false);
-  const parsed = useMemo(() => parseTodoOutput(output), [output]);
+  const parsed = useMemo(() => parseTodoFromMeta(meta) ?? parseTodoOutput(output), [meta, output]);
   const taskCount = parsed?.tasks.length ?? 0;
   const title =
     status === "running"
@@ -1175,6 +1207,7 @@ export function ToolCard({
         summary={summary}
         argsPretty={argsPretty}
         output={output}
+        meta={meta}
         isError={isError}
       />
     );

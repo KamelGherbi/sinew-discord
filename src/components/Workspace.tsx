@@ -38,6 +38,7 @@ import type {
   MessageVisibility,
   PlanArtifact,
   PlanControl,
+  PlanImplementationOptions,
   RemoteStatus,
   SavedConversation,
   ServiceTier,
@@ -1407,6 +1408,7 @@ export function Workspace({
       planControl?: PlanControl,
       messageVisibility?: MessageVisibility,
       revertWorkspaceChanges?: boolean,
+      planImplementationOptions?: PlanImplementationOptions | null,
     ) => {
       const conversationId = activeConv.id;
       const workspaceAtRequest = workspacePath;
@@ -1437,6 +1439,7 @@ export function Workspace({
           planControl,
           messageVisibility,
           revertWorkspaceChanges,
+          planImplementationOptions,
         );
       } catch (err) {
         markConversationStreaming(conversationId, false);
@@ -1596,6 +1599,7 @@ export function Workspace({
     async (
       plan: PlanArtifact,
       prompt = "Implement completely this plan. Use the attached markdown plan as the source of truth.",
+      planImplementationOptions?: PlanImplementationOptions | null,
     ) => {
       const next = await api.createConversation(workspacePath);
       const conversationId = next.activeConversation.id;
@@ -1645,6 +1649,8 @@ export function Workspace({
           undefined,
           "implementPlan",
           "systemReminder",
+          undefined,
+          planImplementationOptions,
         );
         const loaded = await api.loadConversation(workspacePath, conversationId);
         startTransition(() => {

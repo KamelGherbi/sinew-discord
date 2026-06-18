@@ -29,6 +29,7 @@ import type {
   OpenRouterModelSearchResult,
   OpenRouterProviderStatus,
   PlanControl,
+  PlanImplementationOptions,
   QuestionAnswer,
   SavedConversation,
   ServiceTier,
@@ -491,6 +492,7 @@ export const api = {
     planControl?: PlanControl,
     messageVisibility?: MessageVisibility,
     revertWorkspaceChanges?: boolean,
+    planImplementationOptions?: PlanImplementationOptions | null,
   ) {
     return invoke<void>("send_message", {
       input: {
@@ -506,6 +508,7 @@ export const api = {
         planControl,
         messageVisibility,
         revertWorkspaceChanges,
+        planImplementationOptions,
       },
     });
   },
