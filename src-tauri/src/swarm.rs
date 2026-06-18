@@ -328,6 +328,16 @@ pub(super) async fn wake_main_agent_for_swarm_notice(
     let skill_settings = state.store.load_skill_settings().map_err(error_to_string)?;
     let turn_system_prompt = with_turn_plan_reminder(&effective_system_prompt, None);
     let providers = provider_registry_snapshot(&state)?;
+    let title_provider = provider.clone();
+    spawn_generated_conversation_title_update(
+        app.clone(),
+        state.store.clone(),
+        workspace_id.clone(),
+        conversation_id.clone(),
+        title_provider,
+        conversation.model.clone(),
+        conversation.history.clone(),
+    );
     let context = TurnContext {
         provider,
         model: conversation.model.clone(),

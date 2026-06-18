@@ -608,17 +608,18 @@ export type AgentEvent =
       to: string;
       message: string;
     }
-  | {
-      type: "sub_agent_event";
-      id: string;
-      agent_id: string;
-      agent_name: string;
-      team_name?: string;
-      model?: ModelRef;
-      initial_message?: string;
-      event: AgentEvent;
-    }
-  | { type: "agent_slept" }
+    | {
+        type: "sub_agent_event";
+        id: string;
+        agent_id: string;
+        agent_name: string;
+        team_name?: string;
+        model?: ModelRef;
+        initial_message?: string;
+        event: AgentEvent;
+      }
+    | { type: "conversation_title_updated"; title: string; updated_at_ms: number }
+    | { type: "agent_slept" }
   | { type: "turn_finished"; duration_ms?: number | null };
 
 export type StreamTokenUsage = {
