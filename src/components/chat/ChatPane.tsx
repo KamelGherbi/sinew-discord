@@ -190,6 +190,7 @@ type Props = {
   onStop: () => Promise<void>;
   onOpenFile: (path: string) => void;
   onOpenSettings: (section?: "providers") => void;
+  onOpenSessions?: () => void;
   externalDrops: ExternalDropFeed;
   dropZoneRef: RefObject<HTMLDivElement>;
 };
@@ -414,6 +415,7 @@ export function ChatPane({
   onStop,
   onOpenFile,
   onOpenSettings,
+  onOpenSessions,
   externalDrops,
   dropZoneRef,
 }: Props) {
@@ -1752,6 +1754,18 @@ export function ChatPane({
     if (!modelEntry) return;
     const currentAttachments = composerAttachments;
     const value = text.trim() || attachmentOnlyMessage(currentAttachments);
+    if (
+      currentAttachments.length === 0 &&
+      isSessionCommand(value) &&
+      onOpenSessions
+    ) {
+      setText("");
+      setInlineMentions([]);
+      setRewriteState(null);
+      setEditingQueuedPrompt(null);
+      onOpenSessions();
+      return;
+    }
     if (!value && currentAttachments.length === 0) {
       return;
     }
@@ -1854,6 +1868,7 @@ export function ChatPane({
     rewriteRestoreCheck,
     model,
     modelEntry,
+    onOpenSessions,
     thinking,
     effectiveMode,
     serviceTier,
@@ -4789,6 +4804,16 @@ function modelEntryFromRef(
       const ref = modelRefFromId(entry.value);
       return ref.provider === model.provider && ref.name === model.name;
     }) ?? null
+  );
+}
+
+function isSessionCommand(value: string): boolean {
+  const command = value.trim().toLowerCase();
+  return (
+    command === "/session" ||
+    command === "/sessions" ||
+    command === "/resume" ||
+    command === "/continue"
   );
 }
 
