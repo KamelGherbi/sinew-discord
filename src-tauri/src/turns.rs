@@ -195,6 +195,16 @@ pub(super) async fn send_message(
         })?;
 
     let providers = provider_registry_snapshot(&state)?;
+    let title_provider = provider.clone();
+    spawn_generated_conversation_title_update(
+        app.clone(),
+        state.store.clone(),
+        workspace_id.clone(),
+        input.conversation_id.clone(),
+        title_provider,
+        conversation.model.clone(),
+        conversation.history.clone(),
+    );
     let context = TurnContext {
         provider,
         model: conversation.model.clone(),
@@ -884,6 +894,51 @@ pub(super) async fn wait_for_conversation_turn_slot_with_attempts(
         }
     }
     false
+}
+
+pub(super) fn spawn_generated_conversation_title_update(
+    app: AppHandle,
+    store: AppStore,
+    workspace_id: String,
+    conversation_id: String,
+    provider: Arc<dyn Provider>,
+    model: ModelRef,
+    history: Vec<ChatMessage>,
+) {
+    tauri::async_runtime::spawn(async move {
+        let current_title = match store.conversation_title(&workspace_id, &conversation_id) {
+            Ok(Some(title)) => title,
+            Ok(None) => return,
+            Err(err) => {
+                tracing::warn!(%err, conversation_id = %conversation_id, "failed to read conversation title for generation");
+                return;
+            }
+        };
+        let generated_title =
+            summarized_conversation_title(&current_title, provider, model, &history).await;
+        match store.update_generated_conversation_title(
+            &workspace_id,
+            &conversation_id,
+            &current_title,
+            &generated_title,
+        ) {
+            Ok(Some(updated_at_ms)) => {
+                let _ = emit_agent_event(
+                    &app,
+                    &workspace_id,
+                    &conversation_id,
+                    &AgentEvent::ConversationTitleUpdated {
+                        title: generated_title,
+                        updated_at_ms,
+                    },
+                );
+            }
+            Ok(None) => {}
+            Err(err) => {
+                tracing::warn!(%err, conversation_id = %conversation_id, "failed to update generated conversation title");
+            }
+        }
+    });
 }
 
 pub(super) fn emit_agent_event(

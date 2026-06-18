@@ -255,8 +255,7 @@ export function Workspace({
   );
 
   const applyOptimisticConversationTitle = useCallback(
-    (conversationId: string, title: string) => {
-      const updatedAtMs = Date.now();
+    (conversationId: string, title: string, updatedAtMs = Date.now()) => {
       setActiveConv((current) =>
         current.id === conversationId ? { ...current, title } : current,
       );
@@ -1155,6 +1154,15 @@ export function Workspace({
         refreshChangedFiles(fileChanges);
       }
 
+      if (event.type === "conversation_title_updated") {
+        applyOptimisticConversationTitle(
+          conversationId,
+          event.title,
+          event.updated_at_ms,
+        );
+        return;
+      }
+
       if (event.type === "turn_started") {
         markConversationStreaming(conversationId, true);
         return;
@@ -1195,7 +1203,7 @@ export function Workspace({
     return () => {
       agentSubsRef.current.delete(handler);
     };
-  }, [markConversationStreaming, refreshChangedFiles]);
+  }, [applyOptimisticConversationTitle, markConversationStreaming, refreshChangedFiles]);
 
   useEffect(() => {
     let cancelled = false;
