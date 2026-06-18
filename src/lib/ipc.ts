@@ -9,6 +9,8 @@ import type {
   ClipboardImageAttachment,
   ContextEstimate,
   ConversationSummary,
+  DictationSettings,
+  DictationStatus,
   RemoteStatus,
   RewriteWorkspaceRestoreCheck,
   FileDocument,
@@ -455,6 +457,17 @@ export const api = {
     return invoke<OpenRouterModel[]>("remove_openrouter_model", {
       input: { id },
     });
+  },
+  getDictationStatus() {
+    return invoke<DictationStatus>("get_dictation_status");
+  },
+  saveDictationSettings(settings: DictationSettings) {
+    return invoke<DictationStatus>("save_dictation_settings", {
+      input: settings,
+    });
+  },
+  openDictationPermissionSettings() {
+    return invoke<void>("open_dictation_permission_settings");
   },
   probeMcpTools() {
     return invoke<McpServerProbe[]>("probe_mcp_tools");
