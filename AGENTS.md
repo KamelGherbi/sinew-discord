@@ -156,6 +156,7 @@ Code map:
 │           └── wire.rs
 ├── src-tauri
 │   ├── Cargo.toml
+│   ├── Info.plist
 │   ├── binaries
 │   │   └── .gitkeep
 │   ├── build.rs
@@ -237,6 +238,7 @@ Code map:
 │   └── src
 │       ├── context.rs
 │       ├── conversations.rs
+│       ├── dictation.rs
 │       ├── git.rs
 │       ├── lib.rs
 │       ├── main.rs
