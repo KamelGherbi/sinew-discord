@@ -265,6 +265,7 @@ Code map:
     │   ├── GitPanel.tsx
     │   ├── RemotePanel.tsx
     │   ├── SearchPane.tsx
+    │   ├── SessionSwitcher.tsx
     │   ├── SettingsPane.tsx
     │   ├── SinewMark.tsx
     │   ├── Splitter.tsx
@@ -295,4 +296,5 @@ Code map:
     │   ├── language.ts
     │   ├── models.ts
     │   ├── recents.ts
+    │   ├── sessions.ts
     │   └── tools.ts

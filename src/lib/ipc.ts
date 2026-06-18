@@ -32,6 +32,7 @@ import type {
   QuestionAnswer,
   SavedConversation,
   ServiceTier,
+  SessionSummary,
   SkillSettings,
   StartAnthropicLoginOutput,
   StartGoogleLoginOutput,
@@ -304,6 +305,11 @@ export const api = {
   listConversations(workspacePath: string) {
     return invoke<ConversationSummary[]>("list_conversations", {
       input: { workspacePath },
+    });
+  },
+  listSessions(query?: string, limit?: number) {
+    return invoke<SessionSummary[]>("list_sessions", {
+      input: { query, limit },
     });
   },
   createConversation(workspacePath: string) {

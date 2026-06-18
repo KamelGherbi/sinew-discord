@@ -12,12 +12,14 @@ import { Icon } from "@iconify/react";
 import { api } from "../lib/ipc";
 import { modelRefWithThinking, thinkingFromRef } from "../lib/models";
 import { recordRecent } from "../lib/recents";
+import { workspaceSessionKey } from "../lib/sessions";
 import { Splitter } from "./Splitter";
 import { FileTree, type FileTreeHandle } from "./FileTree";
 import { ConversationList } from "./ConversationList";
 import { GitPanel, GitMark } from "./GitPanel";
 import { EditorPane } from "./EditorPane";
 import { SettingsPane } from "./SettingsPane";
+import { SessionSwitcher } from "./SessionSwitcher";
 import { TerminalPanel } from "./TerminalPanel";
 import { RemotePanel } from "./RemotePanel";
 import { SearchPane } from "./SearchPane";
@@ -45,12 +47,33 @@ import type {
   WorkspaceBootstrap,
   WorkspaceEntry,
   WorkspaceFileChangedPayload,
+  WorkspaceSession,
 } from "../types";
 
 type Props = {
   bootstrap: WorkspaceBootstrap;
   onSwitchWorkspace: () => void;
   onBootstrapReplace: (b: WorkspaceBootstrap) => void;
+  sessions?: WorkspaceSession[];
+  activeSessionKey?: string | null;
+  onSelectSession?: (
+    workspacePath: string,
+    conversationId: string,
+  ) => void | Promise<void>;
+  onCreateConversationSession?: (workspacePath?: string) => void | Promise<void>;
+  onRenameConversationSession?: (
+    workspacePath: string,
+    conversationId: string,
+    title: string,
+  ) => void | Promise<void>;
+  onDeleteConversationSession?: (
+    workspacePath: string,
+    conversationId: string,
+  ) => void | Promise<void>;
+  onWorkspaceConversationsReplace?: (
+    workspacePath: string,
+    conversations: ConversationSummary[],
+  ) => void;
 };
 
 const INITIAL_LEFT = 280;
@@ -77,6 +100,13 @@ export function Workspace({
   bootstrap,
   onSwitchWorkspace,
   onBootstrapReplace,
+  sessions,
+  activeSessionKey,
+  onSelectSession,
+  onCreateConversationSession,
+  onRenameConversationSession,
+  onDeleteConversationSession,
+  onWorkspaceConversationsReplace,
 }: Props) {
   const workspacePath = bootstrap.workspace.path;
 
@@ -109,6 +139,8 @@ export function Workspace({
   const [bottomTab, setBottomTab] = useState<"conversations" | "git">(
     "conversations",
   );
+  const [sessionsOpen, setSessionsOpen] = useState(false);
+  const [sessionsRefreshToken, setSessionsRefreshToken] = useState(0);
 
   useEffect(() => {
     activeConvIdRef.current = activeConv.id;
@@ -175,6 +207,7 @@ export function Workspace({
       const summaries = await api.listConversations(workspaceAtRequest);
       if (workspacePathRef.current !== workspaceAtRequest) return;
       setConversations(summaries);
+      onWorkspaceConversationsReplace?.(workspaceAtRequest, summaries);
     } catch (err) {
       console.error(err);
     }
@@ -211,6 +244,7 @@ export function Workspace({
       if (next.workspace.path !== workspacePath) return;
       activeConvIdRef.current = next.activeConversation.id;
       setConversations(next.conversations);
+      onWorkspaceConversationsReplace?.(workspacePath, next.conversations);
       setActiveConv(next.activeConversation);
       setGlobalModeModelSettings(next.modeModelSettings);
     } catch (err) {
@@ -223,6 +257,7 @@ export function Workspace({
       try {
         const next = await api.renameConversation(workspacePath, id, title);
         setConversations(next);
+        onWorkspaceConversationsReplace?.(workspacePath, next);
       } catch (err) {
         console.error(err);
       }
@@ -287,6 +322,7 @@ export function Workspace({
         if (next.workspace.path !== workspacePath) return;
         activeConvIdRef.current = next.activeConversation.id;
         setConversations(next.conversations);
+        onWorkspaceConversationsReplace?.(workspacePath, next.conversations);
         setActiveConv(next.activeConversation);
         setGlobalModeModelSettings(next.modeModelSettings);
         onBootstrapReplace(next);
@@ -1660,6 +1696,55 @@ export function Workspace({
     [workspacePath, markConversationStreaming, markConversationStreamingModel, onBootstrapReplace],
   );
 
+  const openSessionSwitcher = useCallback(() => {
+    setSessionsRefreshToken((value) => value + 1);
+    setSessionsOpen(true);
+  }, []);
+
+  const closeSessionSwitcher = useCallback(() => {
+    setSessionsOpen(false);
+  }, []);
+
+  const selectSessionFromSwitcher = useCallback(
+    async (targetWorkspacePath: string, id: string) => {
+      await onSelectSession?.(targetWorkspacePath, id);
+      setSessionsOpen(false);
+    },
+    [onSelectSession],
+  );
+
+  const createSessionFromSwitcher = useCallback(async () => {
+    await onCreateConversationSession?.(workspacePath);
+    setSessionsOpen(false);
+  }, [onCreateConversationSession, workspacePath]);
+
+  const renameSessionFromSwitcher = useCallback(
+    async (targetWorkspacePath: string, id: string, title: string) => {
+      await onRenameConversationSession?.(targetWorkspacePath, id, title);
+      setSessionsRefreshToken((value) => value + 1);
+    },
+    [onRenameConversationSession],
+  );
+
+  const deleteSessionFromSwitcher = useCallback(
+    async (targetWorkspacePath: string, id: string) => {
+      await onDeleteConversationSession?.(targetWorkspacePath, id);
+      setSessionsRefreshToken((value) => value + 1);
+    },
+    [onDeleteConversationSession],
+  );
+
+  const effectiveActiveSessionKey =
+    activeSessionKey ?? workspaceSessionKey(workspacePath, activeConv.id);
+
+  const streamingSessionKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const id of streamingConversationIds) {
+      keys.add(workspaceSessionKey(workspacePath, id));
+    }
+    return keys;
+  }, [streamingConversationIds, workspacePath]);
+
   const stopTurn = useCallback(async () => {
     try {
       await api.cancelTurn(workspacePath, activeConv.id);
@@ -2021,6 +2106,14 @@ export function Workspace({
                   <button
                     type="button"
                     className="sidebar__head-btn"
+                    onClick={openSessionSwitcher}
+                    title="Global sessions"
+                  >
+                    <Icon icon="solar:clock-circle-linear" width={15} height={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="sidebar__head-btn"
                     onClick={createConversation}
                     title="New conversation"
                   >
@@ -2196,11 +2289,25 @@ export function Workspace({
             onStop={stopTurn}
             onOpenFile={openChatFile}
             onOpenSettings={openSettings}
+            onOpenSessions={openSessionSwitcher}
             externalDrops={externalDropFeed}
             dropZoneRef={chatDropZoneRef}
           />
         </div>
       </div>
+      {sessionsOpen && (
+        <SessionSwitcher
+          activeWorkspacePath={workspacePath}
+          activeSessionKey={effectiveActiveSessionKey}
+          streamingSessionKeys={streamingSessionKeys}
+          refreshToken={sessionsRefreshToken}
+          onSelect={selectSessionFromSwitcher}
+          onCreate={createSessionFromSwitcher}
+          onRename={renameSessionFromSwitcher}
+          onDelete={deleteSessionFromSwitcher}
+          onClose={closeSessionSwitcher}
+        />
+      )}
     </div>
   );
 }
