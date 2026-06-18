@@ -28,6 +28,7 @@ import type {
   OpenRouterModel,
   OpenRouterModelSearchResult,
   OpenRouterProviderStatus,
+  ProviderUsageSummary,
   PlanControl,
   QuestionAnswer,
   SavedConversation,
@@ -42,6 +43,7 @@ import type {
   TerminalPathResolution,
   TerminalSpawnResult,
   ThinkingLevel,
+  TokenUsageSummary,
   ToolSettings,
   UpdateInfo,
   WorkspaceBootstrap,
@@ -316,6 +318,11 @@ export const api = {
       input: { workspacePath, conversationId },
     });
   },
+  tokenUsageSummary(workspacePath: string, conversationId: string) {
+    return invoke<TokenUsageSummary>("token_usage_summary", {
+      input: { workspacePath, conversationId },
+    });
+  },
   renameConversation(
     workspacePath: string,
     conversationId: string,
@@ -429,6 +436,9 @@ export const api = {
   },
   getOpenRouterProviderStatus() {
     return invoke<OpenRouterProviderStatus>("get_openrouter_provider_status");
+  },
+  providerUsageSummary() {
+    return invoke<ProviderUsageSummary>("provider_usage_summary");
   },
   validateOpenRouterApiKey(apiKey: string) {
     return invoke<OpenRouterProviderStatus>("validate_openrouter_api_key", {
