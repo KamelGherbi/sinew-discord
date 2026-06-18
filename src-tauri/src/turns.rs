@@ -165,6 +165,11 @@ pub(super) async fn send_message(
         active_turns.insert(input.conversation_id.clone(), cancel.clone());
     }
     register_active_turn(&app, &state, &workspace_id, &input.conversation_id).await;
+    crate::vibe_island::emit_user_prompt_to_vibe_island(
+        &workspace_id,
+        &input.conversation_id,
+        text,
+    );
 
     let turn_user_history_index = conversation.history.len();
     let before_turn_snapshot = snapshot_workspace_for_checkpoint(&workspace_root);
@@ -892,6 +897,7 @@ pub(super) fn emit_agent_event(
     conversation_id: &str,
     event: &AgentEvent,
 ) -> Result<()> {
+    crate::vibe_island::emit_agent_event_to_vibe_island(app, workspace_id, conversation_id, event);
     let sequence = remember_active_turn_event(app, conversation_id, event.clone());
     remote::forward_agent_event(app, workspace_id, conversation_id, sequence, event);
     app.emit(

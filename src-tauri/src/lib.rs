@@ -109,6 +109,7 @@ mod terminal;
 mod tests;
 mod turns;
 mod updater;
+mod vibe_island;
 mod workflow;
 mod workspace;
 
