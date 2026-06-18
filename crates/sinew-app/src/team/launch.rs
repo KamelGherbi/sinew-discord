@@ -66,6 +66,13 @@ impl TeamTool {
             },
             None => None,
         };
+        let agent_model_inputs = match parsed.agent_models.as_ref() {
+            Some(value) => match value.to_model_map() {
+                Ok(value) => Some(value),
+                Err(err) => return ToolRunResult::err(err, Vec::new()),
+            },
+            None => None,
+        };
         let agent_prompt_inputs = match parsed.agent_prompts.as_ref() {
             Some(value) => match value.to_prompt_map() {
                 Ok(value) => Some(value),
@@ -76,6 +83,7 @@ impl TeamTool {
         let has_start_only_fields = parsed.objective.is_some()
             || parsed.agent_names.is_some()
             || agent_profiles.is_some()
+            || agent_model_inputs.is_some()
             || agent_prompt_inputs.is_some()
             || parsed.tasks.is_some();
         if let Some(agent_name) = parsed
@@ -116,11 +124,14 @@ impl TeamTool {
                 Ok(value) => value,
                 Err(err) => return ToolRunResult::err(err, Vec::new()),
             };
-        let agent_configs =
-            match self.prepare_team_agent_configs(&agent_names, agent_profiles.as_ref()) {
-                Ok(value) => value,
-                Err(err) => return ToolRunResult::err(err, Vec::new()),
-            };
+        let agent_configs = match self.prepare_team_agent_configs(
+            &agent_names,
+            agent_profiles.as_ref(),
+            agent_model_inputs.as_ref(),
+        ) {
+            Ok(value) => value,
+            Err(err) => return ToolRunResult::err(err, Vec::new()),
+        };
         self.create_or_reset_team(&team_name, Some(objective.to_string()))
             .await;
         for config in &agent_configs {
