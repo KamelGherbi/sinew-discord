@@ -34,7 +34,7 @@ impl TeamTool {
                         },
                         "agent_profiles": {
                             "type": "array",
-                            "description": "Optional profile assignments for teammates. Use this to make a team member inherit a configured sub-agent profile. Each agent must match agent_names; each profile is a configured sub-agent id or name.",
+                            "description": "Optional profile assignments for teammates. Use this to make a team member inherit a configured sub-agent profile's role prompt and description. Teammates still use the current chat model by default. Each agent must match agent_names; each profile is a configured sub-agent id or name.",
                             "items": {
                                 "type": "object",
                                 "properties": {
@@ -50,6 +50,55 @@ impl TeamTool {
                                 "required": ["agent", "profile"],
                                 "additionalProperties": false
                             }
+                        },
+                        "agent_models": {
+                            "description": "Optional model assignments for teammates. Use this to run different teammates on different configured providers/models. Each agent must match agent_names. Omitted teammates use the current chat model.",
+                            "oneOf": [
+                                {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "agent": {
+                                                "type": "string",
+                                                "description": "Teammate name from agent_names."
+                                            },
+                                            "model": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "provider": { "type": "string" },
+                                                    "name": { "type": "string" },
+                                                    "effort": {
+                                                        "type": "string",
+                                                        "enum": ["none", "low", "medium", "high", "xhigh", "max"]
+                                                    }
+                                                },
+                                                "required": ["provider", "name"],
+                                                "additionalProperties": false
+                                            }
+                                        },
+                                        "required": ["agent", "model"],
+                                        "additionalProperties": false
+                                    }
+                                },
+                                {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "object",
+                                        "properties": {
+                                            "provider": { "type": "string" },
+                                            "name": { "type": "string" },
+                                            "effort": {
+                                                "type": "string",
+                                                "enum": ["none", "low", "medium", "high", "xhigh", "max"]
+                                            }
+                                        },
+                                        "required": ["provider", "name"],
+                                        "additionalProperties": false
+                                    },
+                                    "description": "Map from teammate name to that teammate's model reference."
+                                }
+                            ]
                         },
                         "agent_prompts": {
                             "description": "Optional teammate-specific launch prompts from the main agent. Each agent must match agent_names. These prompts are delivered only to that teammate alongside the shared objective.",
