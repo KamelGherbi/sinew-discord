@@ -59,6 +59,7 @@ import type {
   Part,
   PlanArtifact,
   PlanControl,
+  PlanImplementationOptions,
   PlanWorkflowState,
   QuestionAnswer,
   ServiceTier,
@@ -170,6 +171,7 @@ type Props = {
     planControl?: PlanControl,
     messageVisibility?: MessageVisibility,
     revertWorkspaceChanges?: boolean,
+    planImplementationOptions?: PlanImplementationOptions | null,
   ) => Promise<void>;
   onCompact: (
     model: ModelRef,
@@ -186,6 +188,7 @@ type Props = {
   onImplementPlanFresh: (
     plan: PlanArtifact,
     prompt?: string,
+    planImplementationOptions?: PlanImplementationOptions | null,
   ) => Promise<void>;
   onStop: () => Promise<void>;
   onOpenFile: (path: string) => void;
@@ -2326,6 +2329,7 @@ export function ChatPane({
       nextMode: AgentMode,
       planControl: PlanControl,
       messageVisibility: MessageVisibility = "normal",
+      planImplementationOptions?: PlanImplementationOptions | null,
     ) => {
       if (view.status === "streaming" || !modelEntry) return;
       const planAttachment = {
@@ -2355,6 +2359,8 @@ export function ChatPane({
           undefined,
           planControl,
           messageVisibility,
+          undefined,
+          planImplementationOptions,
         );
       } catch (err) {
         setView((prev) => ({
@@ -2393,7 +2399,7 @@ export function ChatPane({
   );
 
   const handlePlanImplement = useCallback(
-    (plan: PlanArtifact) => {
+    (plan: PlanArtifact, options?: PlanImplementationOptions) => {
       pendingPlanWriteModeRef.current = null;
       setMode("act");
       void sendPlanCommand(
@@ -2402,13 +2408,14 @@ export function ChatPane({
         "act",
         "implementPlan",
         "systemReminder",
+        options,
       );
     },
     [sendPlanCommand],
   );
 
   const handlePlanImplementWithSwarm = useCallback(
-    (plan: PlanArtifact) => {
+    (plan: PlanArtifact, options?: PlanImplementationOptions) => {
       if (!agentTeamsEnabled) return;
       pendingPlanWriteModeRef.current = null;
       setMode("act");
@@ -2418,13 +2425,14 @@ export function ChatPane({
         "act",
         "implementPlan",
         "systemReminder",
+        options,
       );
     },
     [agentTeamsEnabled, sendPlanCommand],
   );
 
   const handlePlanImplementFresh = useCallback(
-    async (plan: PlanArtifact) => {
+    async (plan: PlanArtifact, options?: PlanImplementationOptions) => {
       if (view.status === "streaming") return;
       pendingPlanWriteModeRef.current = null;
       setMode("act");
@@ -2436,7 +2444,7 @@ export function ChatPane({
         // We deliberately do NOT pass the current conversation's selection
         // here — that would contaminate the fresh conversation with the
         // old conversation's preference.
-        await onImplementPlanFresh(plan);
+        await onImplementPlanFresh(plan, undefined, options);
       } catch (err) {
         setView((prev) => ({
           ...prev,
@@ -2451,7 +2459,7 @@ export function ChatPane({
   );
 
   const handlePlanImplementFreshWithSwarm = useCallback(
-    async (plan: PlanArtifact) => {
+    async (plan: PlanArtifact, options?: PlanImplementationOptions) => {
       if (view.status === "streaming" || !agentTeamsEnabled) return;
       pendingPlanWriteModeRef.current = null;
       setMode("act");
@@ -2460,7 +2468,7 @@ export function ChatPane({
         // Same reasoning as handlePlanImplementFresh: this spawns a new
         // conversation, which the parent seeds from the workspace's global
         // default.
-        await onImplementPlanFresh(plan, IMPLEMENT_PLAN_WITH_SWARM_PROMPT);
+        await onImplementPlanFresh(plan, IMPLEMENT_PLAN_WITH_SWARM_PROMPT, options);
       } catch (err) {
         setView((prev) => ({
           ...prev,
@@ -5858,10 +5866,10 @@ function ChatBlocks({
   answerQuestionDisabled: boolean;
   allowStopQuestions: boolean;
   onPlanKeepUpdating: (plan: PlanArtifact) => void;
-  onPlanImplement: (plan: PlanArtifact) => void;
-  onPlanImplementWithSwarm: (plan: PlanArtifact) => void;
-  onPlanImplementFresh: (plan: PlanArtifact) => void;
-  onPlanImplementFreshWithSwarm: (plan: PlanArtifact) => void;
+  onPlanImplement: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
+  onPlanImplementWithSwarm: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
+  onPlanImplementFresh: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
+  onPlanImplementFreshWithSwarm: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
   planActionDisabled: boolean;
   agentTeamsEnabled: boolean;
   onOpenSubAgent: (block: Extract<ChatBlock, { kind: "tool" }>) => void;
@@ -5949,10 +5957,10 @@ function BlockView({
   rewriteHistoryIndex: number | null;
   onOpenFile: (path: string) => void;
   onPlanKeepUpdating: (plan: PlanArtifact) => void;
-  onPlanImplement: (plan: PlanArtifact) => void;
-  onPlanImplementWithSwarm: (plan: PlanArtifact) => void;
-  onPlanImplementFresh: (plan: PlanArtifact) => void;
-  onPlanImplementFreshWithSwarm: (plan: PlanArtifact) => void;
+  onPlanImplement: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
+  onPlanImplementWithSwarm: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
+  onPlanImplementFresh: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
+  onPlanImplementFreshWithSwarm: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
   planActionDisabled: boolean;
   agentTeamsEnabled: boolean;
   onOpenSubAgent: (block: Extract<ChatBlock, { kind: "tool" }>) => void;
@@ -6234,14 +6242,16 @@ function PlanCard({
   agentTeamsEnabled: boolean;
   onOpenFile: (path: string) => void;
   onKeepUpdating: (plan: PlanArtifact) => void;
-  onImplement: (plan: PlanArtifact) => void;
-  onImplementWithSwarm: (plan: PlanArtifact) => void;
-  onImplementFresh: (plan: PlanArtifact) => void;
-  onImplementFreshWithSwarm: (plan: PlanArtifact) => void;
+  onImplement: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
+  onImplementWithSwarm: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
+  onImplementFresh: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
+  onImplementFreshWithSwarm: (plan: PlanArtifact, options?: PlanImplementationOptions) => void;
 }) {
   const [step, setStep] = useState<"choose" | "runner">("choose");
   const [implementMode, setImplementMode] =
     useState<PlanImplementMode>("continue");
+  const [targetPath, setTargetPath] = useState(".");
+  const targetInputId = `plan-target-${artifact.path.replace(/[^a-zA-Z0-9_-]+/g, "-")}`;
 
   const startImplement = (mode: PlanImplementMode) => {
     if (disabled) return;
@@ -6249,16 +6259,22 @@ function PlanCard({
     setStep("runner");
   };
 
+  const planImplementationOptions = (): PlanImplementationOptions => ({
+    implementationPath: targetPath.trim() || ".",
+  });
+
   const launchNormal = () => {
     if (disabled) return;
-    if (implementMode === "continue") onImplement(artifact);
-    else onImplementFresh(artifact);
+    const options = planImplementationOptions();
+    if (implementMode === "continue") onImplement(artifact, options);
+    else onImplementFresh(artifact, options);
   };
 
   const launchSwarm = () => {
     if (disabled || !agentTeamsEnabled) return;
-    if (implementMode === "continue") onImplementWithSwarm(artifact);
-    else onImplementFreshWithSwarm(artifact);
+    const options = planImplementationOptions();
+    if (implementMode === "continue") onImplementWithSwarm(artifact, options);
+    else onImplementFreshWithSwarm(artifact, options);
   };
 
   return (
@@ -6326,6 +6342,23 @@ function PlanCard({
               {implementMode === "continue"
                 ? "Implement the plan · choose runner"
                 : "Implement the plan & clear context · choose runner"}
+            </span>
+          </div>
+          <div className="plan-card__target">
+            <label className="plan-card__target-label" htmlFor={targetInputId}>
+              Implementation folder
+            </label>
+            <input
+              id={targetInputId}
+              className="plan-card__target-input"
+              value={targetPath}
+              onChange={(event) => setTargetPath(event.target.value)}
+              placeholder="."
+              disabled={disabled}
+              aria-label="Implementation target folder"
+            />
+            <span className="plan-card__target-help">
+              Use <code>.</code> for the workspace root, or a relative folder path.
             </span>
           </div>
           <div className="plan-card__tiles">

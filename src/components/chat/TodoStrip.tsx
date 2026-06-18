@@ -11,7 +11,7 @@ import { Icon } from "@iconify/react";
 import type { ChatBlock } from "./stream";
 import { Markdown } from "./Markdown";
 import { canonicalToolName, isToolName } from "../../lib/tools";
-import type { AttachmentInput, TodoStatus } from "../../types";
+import type { AttachmentInput, TodoListState, TodoStatus } from "../../types";
 
 type ParsedTask = {
   id: string;
@@ -86,6 +86,35 @@ function parseTodoOutput(output?: string): ParsedTodo | null {
     });
   }
   return { state, tasks };
+}
+
+function parseTodoFromMeta(meta?: Record<string, unknown> | null): ParsedTodo | null {
+  const raw = meta?.todo_list;
+  if (!raw || typeof raw !== "object") return null;
+  const record = raw as Partial<TodoListState> & Record<string, unknown>;
+  const rawTasks = Array.isArray(record.tasks) ? record.tasks : [];
+  const tasks = rawTasks
+    .map((rawTask): ParsedTask | null => {
+      if (!rawTask || typeof rawTask !== "object") return null;
+      const task = rawTask as Record<string, unknown>;
+      const id =
+        typeof task.id === "number" || typeof task.id === "string"
+          ? String(task.id)
+          : "";
+      const text = typeof task.text === "string" ? task.text.trim() : "";
+      const status = typeof task.status === "string" ? task.status : "";
+      if (!id || !text || !isTodoStatus(status)) return null;
+      return { id, text, status };
+    })
+    .filter((task): task is ParsedTask => task !== null);
+  return {
+    state: record.active === false ? "closed" : "active",
+    tasks,
+  };
+}
+
+function isTodoStatus(value: string): value is TodoStatus {
+  return value === "pending" || value === "in_progress" || value === "done";
 }
 
 function parseTeamTasksFromOutput(output?: string): {
@@ -228,7 +257,7 @@ function latestActiveTodo(blocks: ChatBlock[]): {
     if (b.kind !== "tool") continue;
     if (!isToolName(b.name, "todo_list")) continue;
     if (b.status === "error") continue;
-    const parsed = parseTodoOutput(b.output);
+    const parsed = parseTodoFromMeta(b.meta) ?? parseTodoOutput(b.output);
     if (!parsed) continue;
     if (parsed.state === "closed") return null;
     if (parsed.tasks.length === 0) return null;

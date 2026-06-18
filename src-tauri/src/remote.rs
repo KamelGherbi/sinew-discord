@@ -815,6 +815,7 @@ impl RemoteRuntime {
                         service_tier,
                         plan_control,
                         message_visibility,
+                        plan_implementation_options: None,
                         rewrite_from_history_index: None,
                         revert_workspace_changes: false,
                     },
