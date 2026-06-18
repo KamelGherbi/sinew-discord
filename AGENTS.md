@@ -242,6 +242,7 @@ Code map:
 │       ├── main.rs
 │       ├── models.rs
 │       ├── platform.rs
+│       ├── provider_usage.rs
 │       ├── providers.rs
 │       ├── remote.rs
 │       ├── state.rs
@@ -267,6 +268,7 @@ Code map:
     │   ├── SearchPane.tsx
     │   ├── SettingsPane.tsx
     │   ├── SinewMark.tsx
+    │   ├── StatusWidget.tsx
     │   ├── Splitter.tsx
     │   ├── TerminalPanel.tsx
     │   ├── UpdateBadge.tsx
@@ -295,4 +297,5 @@ Code map:
     │   ├── language.ts
     │   ├── models.ts
     │   ├── recents.ts
+    │   ├── tokenUsage.ts
     │   └── tools.ts

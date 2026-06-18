@@ -48,10 +48,10 @@ use sinew_app::{
     ImportedEntry, InstalledSkill, McpSettings, McpToolRegistry, ModeModelSettings,
     OpenRouterModelRecord, PlanArtifactState, PlanWorkflowState, QuestionTool, ReadTool,
     SavedConversation, SkillSettings, SkillTool, SubAgentConfig, SubAgentSettings, SubAgentTool,
-    TeamRuntime, TeamTool, TerminalPathResolution, ToDoListTool, TodoListState, ToolSettings,
-    ToolSettingsView, TurnCancel, TurnContext, WebFetchTool, WebSearchTool, WorkspaceBootstrap,
-    WorkspaceCopyOperation, WorkspaceDeletedEntry, WorkspaceFileChangeEvent, WorkspaceSearchResult,
-    WriteFileTool,
+    TeamRuntime, TeamTool, TerminalPathResolution, ToDoListTool, TodoListState, TokenUsageSummary,
+    ToolSettings, ToolSettingsView, TurnCancel, TurnContext, WebFetchTool, WebSearchTool,
+    WorkspaceBootstrap, WorkspaceCopyOperation, WorkspaceDeletedEntry, WorkspaceFileChangeEvent,
+    WorkspaceSearchResult, WriteFileTool,
 };
 use sinew_core::{
     ChatMessage, Effort, ModelCapabilities, ModelRef, Part, Provider, ProviderRequest, Role,
@@ -100,6 +100,7 @@ mod conversations;
 mod git;
 mod models;
 mod platform;
+mod provider_usage;
 mod providers;
 mod remote;
 mod state;
@@ -301,6 +302,7 @@ pub fn run() {
             conversations::list_conversations,
             conversations::create_conversation,
             conversations::load_conversation,
+            conversations::token_usage_summary,
             conversations::rename_conversation,
             conversations::delete_conversation,
             conversations::set_conversation_mode,
@@ -340,6 +342,7 @@ pub fn run() {
             providers::search_openrouter_models,
             providers::add_openrouter_model,
             providers::remove_openrouter_model,
+            provider_usage::provider_usage_summary,
             conversations::probe_mcp_tools,
             conversations::list_installed_skills_command,
             conversations::save_skill_settings,
